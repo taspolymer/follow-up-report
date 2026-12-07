@@ -47,9 +47,13 @@ input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-rad
 .em{text-align:center;color:var(--mut);padding:30px}
 #st{font-size:12px;color:var(--mut)}
 @media(max-width:560px){.top{grid-template-columns:auto 1fr 50px}.top .pb{display:none}.kp{grid-template-columns:repeat(2,1fr)}.tk .w3{flex:1 1 120px}}
-</style></head><body><div class="w">
-<div class="hd"><h1>📋 Work Tracker</h1><div><span id="st"></span> <button class="p" onclick="addItem()">+ เพิ่มงาน</button></div></div>
-<div class="card" id="ak" style="display:none;padding:12px;margin-top:12px"><b>ใส่รหัสผ่าน</b> <input id="kin" type="password" style="max-width:220px;display:inline-block"> <button class="p" onclick="setKey()">ตกลง</button> <span id="km" class="late"></span></div>
+</style></head><body><div id="lg" style="display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px"><div class="card" style="padding:22px;width:100%;max-width:340px"><h1>📋 Work Tracker</h1><div class="sub" style="margin:4px 0 14px">เข้าสู่ระบบเพื่อดูงานของคุณ</div>
+<label class="sub">ชื่อผู้ใช้</label><input id="lu" autocomplete="username" onkeydown="if(event.key==='Enter')login()">
+<label class="sub" style="display:block;margin-top:8px">รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+<label style="display:flex;gap:6px;align-items:center;margin:12px 0;font-size:13px"><input id="lr" type="checkbox" style="width:auto" checked> จำฉันไว้ในเครื่องนี้</label>
+<button id="lb" class="p" style="width:100%" onclick="login()">เข้าสู่ระบบ</button><div id="lm" class="late" style="margin-top:10px;font-size:13px;min-height:18px"></div></div></div>
+<div class="w" id="main" style="display:none">
+<div class="hd"><h1>📋 Work Tracker</h1><div><span id="st"></span> <button class="p" onclick="addItem()">+ เพิ่มงาน</button> <button onclick="logout()">ออกจากระบบ</button></div></div>
 <div class="kp" id="kp"></div>
 <div class="bar2"><button id="v1" onclick="setV('l')">รายการ</button><button id="v2" onclick="setV('t')">Timeline / Gantt</button><button id="v3" onclick="sub=!sub;render()">แสดงงานย่อย</button><span style="width:10px"></span><span id="fl"></span></div>
 <div id="app"></div></div>
@@ -66,17 +70,28 @@ const W0=t=>+t.w||1,prog=i=>{const s=i.tasks.reduce((a,t)=>a+W0(t),0);return s?M
 function stat(i){const p=prog(i);if(p==100)return['เสร็จ','done'];if(P(i.due)<TD)return['เกินกำหนด','late'];if(P(i.start)>TD)return['ยังไม่เริ่ม',''];return['กำลังทำ','']}
 function setSt(t){document.getElementById('st').textContent=t}
 const API='https://script.google.com/macros/s/AKfycbzXbqzQkOs8mh0qpNheW_nFpowtUZT0J100x3lXJG2LVA-e_KmhhP8TEU8Xl0DL0TUmWw/exec';
-let KEY=(()=>{try{return localStorage.getItem('wt_key')||''}catch(e){return ''}})(),canSave=false;
+let USR='',KEY='',canSave=false;
+(function(){try{const s=localStorage.getItem('wt_k')||sessionStorage.getItem('wt_k');if(s){const a=JSON.parse(s);USR=a[0];KEY=a[1]}}catch(e){}})();
+const $=id=>document.getElementById(id);
 function save(){try{localStorage.setItem('wt',JSON.stringify(S))}catch(e){}
  if(!canSave)return;setSt('รอบันทึก...');clearTimeout(tm);tm=setTimeout(async()=>{setSt('กำลังบันทึก...');
-  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({key:KEY,items:S.items})});const j=await r.json();setSt(j.ok?'บันทึกแล้ว ✓':'บันทึกไม่สำเร็จ ('+j.error+')')}catch(e){setSt('บันทึกไม่สำเร็จ (ออฟไลน์?) ลองแก้อีกครั้ง')}},1200)}
-function askKey(m){document.getElementById('ak').style.display='block';document.getElementById('km').textContent=m||''}
-function setKey(){KEY=document.getElementById('kin').value;try{localStorage.setItem('wt_key',KEY)}catch(e){}document.getElementById('ak').style.display='none';load()}
-async function load(){if(!KEY){askKey('');return}setSt('กำลังโหลด...');
- try{const r=await fetch(API+'?key='+encodeURIComponent(KEY));const j=await r.json();
-  if(!j.ok){canSave=false;askKey('รหัสผ่านไม่ถูกต้อง');setSt('');return}
-  S={items:j.items};canSave=true;render();setSt('โหลดแล้ว ✓')}
- catch(e){canSave=false;setSt('โหลดไม่ได้ จึงปิดการบันทึกเพื่อกันข้อมูลทับกัน (ลองรีเฟรช)')}}
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({user:USR,key:KEY,items:S.items})});const j=await r.json();setSt(j.ok?'บันทึกแล้ว ✓':'บันทึกไม่สำเร็จ ('+j.error+')')}catch(e){setSt('บันทึกไม่สำเร็จ (ออฟไลน์?) ลองแก้อีกครั้ง')}},1200)}
+function showLogin(m){$('main').style.display='none';$('lg').style.display='flex';$('lm').textContent=m||''}
+function enter(){$('lg').style.display='none';$('main').style.display='block';render()}
+function clearCreds(){try{localStorage.removeItem('wt_k');sessionStorage.removeItem('wt_k')}catch(e){}}
+async function login(){USR=$('lu').value.trim();KEY=$('lp').value;
+ if(!USR||!KEY){$('lm').textContent='กรอกชื่อผู้ใช้และรหัสผ่าน';return}
+ $('lb').disabled=true;$('lm').textContent='กำลังเข้าสู่ระบบ...';
+ const ok=await load(false);$('lb').disabled=false;
+ if(ok){clearCreds();try{($('lr').checked?localStorage:sessionStorage).setItem('wt_k',JSON.stringify([USR,KEY]))}catch(e){}$('lp').value=''}}
+function logout(){clearCreds();try{localStorage.removeItem('wt')}catch(e){}USR=KEY='';canSave=false;S={items:[]};$('lp').value='';showLogin('')}
+async function load(auto){
+ try{const r=await fetch(API+'?user='+encodeURIComponent(USR)+'&key='+encodeURIComponent(KEY));const j=await r.json();
+  if(!j.ok){canSave=false;clearCreds();showLogin('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');return false}
+  S={items:j.items};canSave=true;enter();setSt('โหลดแล้ว ✓');return true}
+ catch(e){canSave=false;
+  if(auto){try{const l=localStorage.getItem('wt');if(l){S=JSON.parse(l);enter();setSt('ออฟไลน์: ดูข้อมูลล่าสุดในเครื่องได้อย่างเดียว');return false}}catch(x){}}
+  showLogin('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง');return false}}
 function addItem(){const id=uid();S.items.unshift({id,type:'MOC',ref:'',title:'งานใหม่',start:iso(TD),due:iso(TD+30*DAY),notes:'',tasks:[]});openId=id;view='l';save();render()}
 function F(id,k,v,r){const i=S.items.find(x=>x.id==id);i[k]=v;save();if(r)render()}
 function addTask(id){const i=S.items.find(x=>x.id==id);i.tasks.push({id:uid(),text:'',who:'',w:1,start:i.start,due:i.due,done:false});save();render()}
@@ -122,6 +137,5 @@ function tline(L){const ppd=6;let mn=TD,mx=TD;L.forEach(i=>{mn=Math.min(mn,P(i.s
   if(sub)i.tasks.forEach(t=>{const a=P(t.start||i.start),b=P(t.due),l2=X(Math.min(a,b)),w2=Math.max(X(Math.max(a,b)+DAY)-l2,8);
    h+=`<div class="r" style="height:30px;background:rgba(127,127,127,.06)"><div class="lab" style="padding-left:20px;font-size:12px;cursor:default" title="${esc(t.text)}">↳ ${esc(t.text)||'(งานย่อย)'}${t.who?' · '+esc(t.who):''}</div><div class="trk" style="width:${W}px">${tl}<div class="bb" style="top:7px;height:16px;left:${l2}px;width:${w2}px;background:${T[1]};opacity:${t.done?.9:.4}" title="${esc(t.text)} · ${fd(t.start||i.start)} – ${fd(t.due)} · น้ำหนัก ${W0(t)}"></div></div></div>`})});
  return h+`</div></div><div class="sub" style="margin-top:6px">แถบสีเข้ม = ความคืบหน้า · ◆ = กำหนดงานย่อย (ทึบ = เสร็จแล้ว) · เส้นแดง = วันนี้ · แตะแถบเพื่อแก้ไข</div>`}
-(function(){try{const l=localStorage.getItem('wt');if(l)S=JSON.parse(l)}catch(e){}
- if(!S.items)S={items:[]};render();load()})();
+(function(){if(!S.items)S={items:[]};if(KEY){$('lm').textContent='กำลังเข้าสู่ระบบ...';load(true)}else showLogin('')})();
 </script></body></html>
